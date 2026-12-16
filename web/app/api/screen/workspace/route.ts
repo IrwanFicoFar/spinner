@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { workspaces } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { commandSchema, type Command } from '@/lib/commands';
-import { execute, DrawError } from '@/lib/engine';
+import { execute, DrawError, finishElapsedDraw } from '@/lib/engine';
 import { SCREEN_COOKIE, validScreenToken, screenCommandAllowed, screenView } from '@/lib/screen-access';
 
 async function handle(request:Request){
@@ -22,6 +22,8 @@ async function handle(request:Request){
       if(command){
         if(!screenCommandAllowed(state,command))return Response.json({error:'Layar spinner tidak memiliki akses ke pengaturan admin.'},{status:403});
         state=execute(state,command);
+      }
+      if(command || finishElapsedDraw(state,Date.now())){
         await tx.update(workspaces).set({state}).where(eq(workspaces.id,id));
       }
       return Response.json(screenView(state),{headers:{'Cache-Control':'no-store'}});

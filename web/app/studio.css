@@ -68,6 +68,8 @@
 .control-aside { display:grid; gap:18px; }
 .participant-focus { padding:24px; background:linear-gradient(120deg,#f8efff,#fff2f8); border:1px solid #f0e1f5; border-radius:20px; }.participant-focus .section-caption { color:#b095bb; font-size:8px; letter-spacing:1.2px; }
 .participant-identity { display:flex; gap:13px; align-items:center; margin:23px 0 21px; }.large-avatar { display:grid; place-items:center; flex-shrink:0; width:51px; height:55px; border-radius:17px; background:#fff; color:#c499cc; font-size:24px; box-shadow:0 5px 15px #9871b312; }.participant-identity h3 { margin:0 0 5px; font-size:15px; overflow-wrap:anywhere; }.participant-identity p { margin:0; color:#b09bb9; font-size:10px; line-height:1.6; }
+.participant-round { display:grid; justify-items:start; gap:7px; border-top:1px solid #dfd3e8; padding-top:14px; margin-top:14px; }
+.participant-round small { color:#5d5870; font-size:11px; line-height:1.5; }
 .participant-actions { display:flex; gap:7px; }.participant-actions .ui-button { font-size:10px; padding:10px; flex:1; gap:6px; }.participant-focus>small { display:block; font-size:9px; color:#ac96b5; margin-top:13px; }
 .settings-card { padding:0 22px 22px; }.settings-card .card-heading { padding:22px 0 20px; }.settings-card .card-heading h2 { font-size:15px; }.settings-card .card-heading svg { color:#b3a6c5; }.settings-card .ui-field { margin-bottom:15px; }.field-hint { font-size:10px; color:#a39aaf; line-height:1.7; margin:-6px 0 16px; }.field-hint:last-child { margin-bottom:0; }
 .help-note { display:flex; gap:10px; align-items:flex-start; padding:0 9px; color:#b0a5bd; }.help-note svg { flex-shrink:0; margin-top:2px; }.help-note p { margin:0; font-size:10px; line-height:1.8; }.help-note b { display:block; color:#93869e; font-size:11px; }
@@ -236,3 +238,24 @@
 }
 @keyframes prize-burst-mobile { 0%{opacity:0;transform:scale(.35) rotate(-16deg)}60%{opacity:1;transform:scale(1.07) rotate(4deg)}82%{transform:scale(.97) rotate(-2deg)}100%{transform:scale(1) rotate(0)} }
 @keyframes star-finale-mobile { 0%{opacity:0;transform:scale(.65)}55%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)} }
+
+.wheel-ready-icon { width:45%; height:45%; color:#613097; stroke-width:2.6; }
+.wheel-start-cue {
+  position:absolute; z-index:4; left:50%; top:68%; transform:translate(-50%,-50%);
+  display:inline-flex; align-items:center; gap:.45em; white-space:nowrap;
+  padding:.55em 1em; min-height:48px; border:2px solid #fff3ba; border-radius:999px;
+  background:#442079; color:#fff; font-size:clamp(18px,3.2vmin,34px); font-weight:800;
+  box-shadow:0 4px 0 #2a124d,0 8px 20px #24123655;
+  transition:background .15s,transform .15s;
+}
+.wheel-start-cue svg { width:1em; height:1em; }
+.wheel-shell-next.ready:focus-visible { outline:4px solid #482479; outline-offset:4px; }
+.wheel-shell-next.ready:is(:hover,:focus-visible) .wheel-start-cue { background:#592a96; }
+.wheel-shell-next.ready:active .wheel-start-cue { transform:translate(-50%,-45%) scale(.97); }
+@media(prefers-reduced-motion:no-preference) {
+  .wheel-shell-next.ready .wheel-center-next::after {
+    content:''; position:absolute; inset:-5px; border:3px solid #fff2b2; border-radius:50%;
+    pointer-events:none; animation:wheel-ready-ring 2s ease-out infinite;
+  }
+  @keyframes wheel-ready-ring { from { transform:scale(1); opacity:.95; } to { transform:scale(1.38); opacity:0; } }
+}

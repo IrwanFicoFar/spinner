@@ -1,10 +1,25 @@
 import { randomInt } from 'node:crypto';
 import type { State } from './model';
-import { eligible } from './model';
+import { eligible, roundOf, wheelProducts } from './model';
 import type { Command } from './commands';
 import { isPristineDemoState } from './seed';
 export class DrawError extends Error {}
+
+function selectNextParticipant(state: State) {
+  state.selected = state.advance === 'auto'
+    ? state.participants.find(person => eligible(state, person).length)?.id ?? ''
+    : '';
+}
+// The outcome and stock are already committed by spin. Only release the turn here.
+export function finishElapsedDraw(state: State, now: number) {
+  if (!state.draw || now < state.draw.startedAt + state.draw.duration) return false;
+  state.draw = null;
+  if (state.mode === 'participant') selectNextParticipant(state);
+  return true;
+}
+
 export function execute(s:State,c:Command,now=Date.now()):State {
+ finishElapsedDraw(s,now);
  if(c.type==='spin' && s.history.some(d=>d.id===c.requestId)) return s;
  const busy=s.draw!==null;
  if(busy && c.type!=='confirm' && !(c.type==='settings' && Object.keys(c).every(k=>['type','live'].includes(k)))) throw new DrawError('Selesaikan putaran sebelumnya dahulu.');
@@ -12,6 +27,14 @@ export function execute(s:State,c:Command,now=Date.now()):State {
   if(c.mode && c.mode!==s.mode) s.selected='';
   if(c.advance==='manual') s.selected='';
   const {type,...settings}=c; void type; Object.assign(s,settings);
+ }
+ if(c.type==='startRound') {
+  if(s.mode!=='participant') throw new DrawError('Ronde baru tersedia untuk undian dengan peserta.');
+  const current=roundOf(s);
+  if(c.round<=current) return s;
+  if(c.round!==current+1) throw new DrawError('Ronde sudah berubah. Periksa kembali ronde saat ini.');
+  s.round=c.round;
+  selectNextParticipant(s);
  }
  if(c.type==='select') {
   if(c.id && !s.participants.some(p=>p.id===c.id&&eligible(s,p).length)) throw new DrawError('Peserta tidak tersedia.');
@@ -41,18 +64,15 @@ export function execute(s:State,c:Command,now=Date.now()):State {
   if(!s.onboarded || !s.live) throw new DrawError('Spinner sedang OFF.');
   const person=s.participants.find(p=>p.id===s.selected);
   if(s.mode==='participant' && (!person || c.participantId!==s.selected)) throw new DrawError('Peserta berubah. Pilih dan periksa peserta kembali.');
+  if(c.round!==undefined && c.round!==roundOf(s)) throw new DrawError('Ronde sudah berubah. Putar kembali pada ronde saat ini.');
   const pool=eligible(s,person);if(!pool.length)throw new DrawError('Tidak ada hadiah yang sesuai.');
-  const products=s.products.filter(p=>p.stock>0).map(p=>({...p})), product=pool[randomInt(pool.length)];
+  const products=wheelProducts(s.products,s.showSoldOut).map(p=>({...p})), product=pool[randomInt(pool.length)];
   const index=products.findIndex(p=>p.id===product.id);
-  s.draw={id:c.requestId,participantId:person&&s.mode==='participant'?person.id:'',participantName:person&&s.mode==='participant'?person.name:'Undian umum',productId:product.id,productName:product.name,icon:product.icon,startedAt:now+800,duration:6000,target:2160+360-(index+.5)*360/products.length,products};
+  s.draw={id:c.requestId,round:roundOf(s),participantId:person&&s.mode==='participant'?person.id:'',participantName:person&&s.mode==='participant'?person.name:'Undian umum',productId:product.id,productName:product.name,icon:product.icon,startedAt:now+800,duration:6000,target:2160+360-(index+.5)*360/products.length,products};
   product.stock--;s.history.push(s.draw);
   if(s.mode==='participant')s.selected='';
  }
- if(c.type==='confirm') {
-  if(!s.draw || s.draw.id!==c.id)return s;
-  if(now<s.draw.startedAt+s.draw.duration)throw new DrawError('Roda masih berputar.');
-  s.draw=null;
-  if(s.mode==='participant')s.selected=s.advance==='auto'?(s.participants.find(p=>eligible(s,p).length)?.id||''):'';
- }
+ // Older screens can still acknowledge a finished turn.
+ if(c.type==='confirm' && s.draw?.id===c.id) throw new DrawError('Roda masih berputar.');
  return s;
 }

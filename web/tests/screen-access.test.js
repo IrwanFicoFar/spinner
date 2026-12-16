@@ -29,7 +29,7 @@ test('screen never receives rules or pairing secrets',()=>{
 });
 test('admin-controlled screen does not receive names, participant list or history',()=>{
   const s=setup();s.control='admin';execute(s,{type:'spin',requestId:crypto.randomUUID(),participantId:s.selected},1000);
-  const view=screenView(s);expect(view.participants).toEqual([]);expect(view.history).toEqual([]);
+  const view=screenView(s,2000);expect(view.participants).toEqual([]);expect(view.history).toEqual([]);
   expect(view.draw?.participantName).toBe('');expect(view.draw?.participantId).toBe('');expect(view.canSpin).toBe(false);
   expect(s.draw?.participantName).not.toBe('');
 });
@@ -58,4 +58,21 @@ test('OFF and manual confirmation keep screen disabled',()=>{
   const s=setup();s.advance='manual';s.live=false;expect(screenView(s).canSpin).toBe(false);s.live=true;
   execute(s,{type:'spin',requestId:crypto.randomUUID(),participantId:s.selected},1000);
   execute(s,{type:'confirm',id:s.draw.id},10000);expect(screenView(s).canSpin).toBe(false);expect(s.selected).toBe('');
+});
+
+test('the celebration is temporary and respects participant visibility on each screen',()=>{
+  const s=setup();
+  s.advance='auto';
+  execute(s,{type:'spin',requestId:crypto.randomUUID(),participantId:s.selected},1000);
+  expect(screenView(s,7799).recentResult).toBeNull();
+  const finished=screenView(s,7800);
+  expect(finished.canSpin).toBe(true);
+  expect(finished.draw).toBeNull();
+  expect(finished.recentResult.productName).toBe(s.draw.productName);
+  expect(finished.recentResult.participantName).toBe('');
+  expect(finished.recentResult.participantId).toBe('');
+  expect(adminView(s,7800).recentResult.participantName).toBe(s.draw.participantName);
+  s.control='public';
+  expect(screenView(s,15799).recentResult.participantName).toBe(s.draw.participantName);
+  expect(screenView(s,15800).recentResult).toBeNull();
 });

@@ -1,11 +1,19 @@
-// Continuous velocity: motor ramp, cruise, then friction. Shared by both screens and audio.
-export function wheelProgress(value:number){
-  const t=Math.max(0,Math.min(1,value)),acceleration=.16,cruise=.10,deceleration=.74;
-  const distance=acceleration/2+cruise+deceleration/4;
-  if(t<acceleration)return (t/2-acceleration*Math.sin(Math.PI*t/acceleration)/(2*Math.PI))/distance;
-  if(t<acceleration+cruise)return (acceleration/2+t-acceleration)/distance;
-  const remaining=1-(t-acceleration-cruise)/deceleration;
-  return (acceleration/2+cruise+deceleration*(1-remaining**4)/4)/distance;
+// Integrate the wheel's velocity so the animation and audio follow the same pegs.
+export function wheelProgress(value: number) {
+  const t = Math.max(0, Math.min(1, value));
+  const ramp = 0.14;
+  const coast = 0.10;
+  const brake = 1 - ramp - coast;
+  const distance = ramp / 2 + coast + brake / 2;
+
+  if (t < ramp) {
+    return (t - ramp / Math.PI * Math.sin(Math.PI * t / ramp)) / (2 * distance);
+  }
+  if (t < ramp + coast) return (ramp / 2 + t - ramp) / distance;
+
+  const brakingTime = t - ramp - coast;
+  const brakingDistance = (brakingTime + brake / Math.PI * Math.sin(Math.PI * brakingTime / brake)) / 2;
+  return (ramp / 2 + coast + brakingDistance) / distance;
 }
 export const wheelPalette=['#2455D6','#FFD23F','#C51D55','#007F78','#6B35CD','#FF9436','#0071B8','#D52448'];
 export function luminance(hex:string){

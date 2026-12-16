@@ -34,12 +34,12 @@ Spinora adalah platform lucky draw multi-company. Setiap company memiliki akun, 
 - Roda tetap menampilkan seluruh hadiah aktif agar aturan peserta tidak terlihat oleh penonton.
 - Hasil hanya boleh berhenti pada hadiah yang memenuhi aturan peserta terpilih.
 - Admin dapat menentukan hadiah yang boleh atau tidak boleh diterima setiap peserta.
-- Peserta yang sudah menang tidak dapat dipilih kembali.
+- Setiap peserta bisa menang sekali per ronde. Admin dapat memulai ronde baru agar semua peserta bisa ikut lagi sesuai aturan hadiah dan sisa stok. Riwayat menyimpan kemenangan dari setiap ronde.
 
 ## Alur peserta
 
 - **Manual:** setelah hasil disimpan, peserta terpilih langsung dikosongkan. Spinner terkunci sampai peserta baru dipilih.
-- **Otomatis:** setelah hasil dikonfirmasi, sistem menyiapkan peserta berikutnya. Roda tetap tidak berputar otomatis.
+- **Otomatis:** setelah roda berhenti, sistem menyiapkan peserta berikutnya. Roda tetap tidak berputar otomatis.
 - Pergantian dari otomatis ke manual selalu mengosongkan peserta lama.
 - Pemilihan peserta tidak pernah memulai putaran.
 

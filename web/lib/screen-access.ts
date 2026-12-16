@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { eligible, type State } from './model';
+import { finishElapsedDraw } from './engine';
+import { celebrationResult, eligible, roundOf, type WorkspaceView, type State } from './model';
 import type { Command } from './commands';
 
 export const SCREEN_COOKIE='spinora_screen';
@@ -18,16 +19,24 @@ export function validScreenToken(state:State,token:string,now=Date.now()){
 export function screenCommandAllowed(state:State,command:Command){
   return command.type==='spin'||command.type==='confirm'||(command.type==='select'&&state.mode==='participant'&&state.control==='public');
 }
-export function adminView(state:State){const {screenAccess,...view}=state;void screenAccess;return view;}
+export function adminView(state: State, now = Date.now()): WorkspaceView {
+  const {screenAccess, ...view} = state;
+  void screenAccess;
+  finishElapsedDraw(view, now);
+  const lastDraw = view.history.at(-1);
+  const recentResult = !view.draw && lastDraw && roundOf(lastDraw) === roundOf(view) ? celebrationResult(lastDraw, now) : null;
+  return {...view, recentResult};
+}
 // Rules, pairing credentials, and hidden names never leave the server for a screen.
-export function screenView(state:State):State {
-  const publicParticipants=state.mode==='participant'&&state.control==='public';
-  const view=adminView(state);
+export function screenView(state: State, now = Date.now()): WorkspaceView {
+  const view = adminView(state, now);
+  const publicParticipants = view.mode === 'participant' && view.control === 'public';
   const redactDraw=(draw:State['draw'])=>draw?{...draw,participantName:publicParticipants?draw.participantName:'',participantId:publicParticipants?draw.participantId:''}:null;
   return {...view,
-    canSpin:state.onboarded&&state.live&&!state.draw&&eligible(state,state.participants.find(p=>p.id===state.selected)).length>0,
-    participants:publicParticipants?state.participants.filter(p=>eligible(state,p).length).map(p=>({...p,mode:'exclude',productIds:[]})):[],
-    history:publicParticipants?state.history.map(d=>({...d})):[],
-    draw:redactDraw(state.draw),
+    canSpin:view.onboarded&&view.live&&!view.draw&&eligible(view,view.participants.find(p=>p.id===view.selected)).length>0,
+    participants:publicParticipants?view.participants.filter(p=>eligible(view,p).length).map(p=>({...p,mode:'exclude',productIds:[]})):[],
+    history:publicParticipants?view.history:[],
+    draw:redactDraw(view.draw),
+    recentResult:redactDraw(view.recentResult),
   };
 }

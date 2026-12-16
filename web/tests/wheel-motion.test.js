@@ -7,7 +7,7 @@ test('motion advances monotonically and ends exactly at the winning angle',()=>{
 test('wheel accelerates then decelerates without velocity jumps or final bounce',()=>{
   const speed=t=>(wheelProgress(t+.00001)-wheelProgress(t-.00001))/.00002;
   expect(speed(.02)).toBeLessThan(speed(.12));expect(speed(.4)).toBeGreaterThan(speed(.7));expect(speed(.7)).toBeGreaterThan(speed(.9));expect(speed(.999)).toBeLessThan(.0001);
-  for(const boundary of [.16,.26])expect(Math.abs(speed(boundary-.0001)-speed(boundary+.0001))).toBeLessThan(.01);
+  for(const boundary of [.14,.24])expect(Math.abs(speed(boundary-.0001)-speed(boundary+.0001))).toBeLessThan(.01);
 });
 test('all wheel text colors meet normal-text contrast ratio',()=>{
   for(const background of wheelPalette){const a=luminance(background),b=luminance(wheelTextColor(background));expect((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toBeGreaterThanOrEqual(4.5);}

@@ -32,8 +32,10 @@ Jalankan `bun run test`, `bun run lint`, dan `bun run build` untuk validasi. Unt
 - Akun Google berbeda memperoleh workspace terpisah. Versi ini belum mendukung beberapa akun staf dalam satu company, undangan, atau role anggota.
 - Pilih tipe hadiah saja atau hadiah + peserta pada onboarding. Penggantian tipe menampilkan konfirmasi.
 - Admin mengatur LIVE/OFF, hadiah, peserta, aturan hadiah, lokasi pemilihan peserta, dan manual/otomatis. Admin hanya menampilkan mirror roda.
-- Mode manual: peserta kosong setelah undian dan setelah konfirmasi. Pilih peserta secara eksplisit sebelum memutar berikutnya.
-- Mode otomatis: peserta berikutnya dipilih setelah konfirmasi; roda tetap harus diklik untuk berputar.
+- Saat popup hadiah muncul, hasil sudah tersimpan dan stok sudah diperbarui. Popup menutup sendiri setelah delapan detik. Tombol **Klaim hadiah** menutupnya lebih awal.
+- Untuk memberi semua peserta giliran lagi, gunakan **Pusat kontrol → Peserta berikutnya → Mulai ronde baru**. Riwayat menyimpan nomor ronde setiap kemenangan peserta. Undian memakai sisa stok hadiah.
+- Dalam mode manual, pilih peserta berikutnya setelah roda berhenti.
+- Dalam mode otomatis, sistem menyiapkan peserta berikutnya saat roda berhenti. Klik roda untuk memulai putaran baru.
 - Jika pemilihan peserta khusus admin, halaman spinner menyembunyikan pilihan, nama pemenang, dan riwayat peserta; admin tetap melihatnya.
 
 ## Penyimpanan dan sinkronisasi
