@@ -14,14 +14,15 @@ export function LiveWheel({state,admin,busy,onSpin}:{state:State;admin:boolean;b
   const node=canvas.current,ctx=node?.getContext('2d');if(!node||!ctx)return;
   ctx.clearRect(0,0,1000,1000);const slice=Math.PI*2/products.length;
   products.forEach((p,i)=>{
-   const color=p.stock===0?'#586174':wheelPalette[i%wheelPalette.length];
+   const markSoldOut=admin && p.stock===0;
+   const color=markSoldOut?'#586174':wheelPalette[i%wheelPalette.length];
    ctx.beginPath();ctx.moveTo(500,500);ctx.arc(500,500,494,i*slice-Math.PI/2,(i+1)*slice-Math.PI/2);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#ffffff70';ctx.lineWidth=.8;ctx.stroke();
-   ctx.save();ctx.translate(500,500);ctx.rotate((i+.5)*slice-Math.PI/2);ctx.fillStyle=wheelTextColor(color);ctx.font=`750 ${Math.max(3,Math.min(28,1900/products.length))}px Arial`;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(p.stock===0?p.name+' · habis':p.name,453,0,322);ctx.restore();
+   ctx.save();ctx.translate(500,500);ctx.rotate((i+.5)*slice-Math.PI/2);ctx.fillStyle=wheelTextColor(color);ctx.font=`750 ${Math.max(3,Math.min(28,1900/products.length))}px Arial`;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(markSoldOut?p.name+' · habis':p.name,453,0,322);ctx.restore();
    const angle=i*slice-Math.PI/2;
    ctx.beginPath();ctx.arc(500+482*Math.cos(angle),500+482*Math.sin(angle),Math.min(4,900/products.length),0,Math.PI*2);ctx.fillStyle='#fff6cc';ctx.shadowColor='#13203d80';ctx.shadowBlur=3;ctx.fill();ctx.shadowBlur=0;
    if(id===ended&&p.id===winner){ctx.beginPath();ctx.arc(500,500,490,i*slice-Math.PI/2,(i+1)*slice-Math.PI/2);ctx.strokeStyle='#ffe784';ctx.lineWidth=9;ctx.stroke();}
   });
- },[products,id,ended,winner]);
+ },[products,id,ended,winner,admin]);
  useEffect(()=>{
   let frame=0,previous=performance.now(),lastSegment=-1,angle=0,velocity=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,8 +55,8 @@ export function LiveWheel({state,admin,busy,onSpin}:{state:State;admin:boolean;b
  return <div className="wheel-block">
    {products.length===0 ? <div className="stage-empty" role="status">
      <span><Gift size={38}/></span>
-     <h3>{soldOut?'Semua hadiah habis':'Belum ada hadiah'}</h3>
-     <p>{admin?(soldOut?'Isi kembali stok hadiah untuk membuka putaran berikutnya.':'Tambahkan hadiah di dashboard untuk mengisi roda undian.'):'Menunggu admin menyiapkan hadiah.'}</p>
+     <h3>{admin?(soldOut?'Semua hadiah habis':'Belum ada hadiah'):'Undian belum tersedia'}</h3>
+     <p>{admin?(soldOut?'Isi kembali stok hadiah untuk membuka putaran berikutnya.':'Tambahkan hadiah di dashboard untuk mengisi roda undian.'):'Menunggu putaran berikutnya.'}</p>
    </div> : <button type="button" className={`wheel-shell-next ${ready?'ready':''} ${spinning?'wheel-in-motion':''}`} disabled={!ready} onClick={onSpin} aria-label={ready?'Putar sekarang':hubLabel}>
      <span ref={pointer} className="wheel-pointer"><span/></span>
      <canvas ref={canvas} width={1000} height={1000} style={{width:'100%',height:'100%',borderRadius:'50%',willChange:spinning?'transform':'auto'}}/>

@@ -76,3 +76,33 @@ test('the celebration is temporary and respects participant visibility on each s
   expect(screenView(s,15799).recentResult.participantName).toBe(s.draw.participantName);
   expect(screenView(s,15800).recentResult).toBeNull();
 });
+
+test('displayed slices keep the same public data as inventory runs out',()=>{
+  const s=setup();
+  s.control='public';
+  s.showSoldOut=true;
+  s.products=s.products.slice(0,2);
+  const [first,last]=s.products;
+  last.stock=3;
+  const before=screenView(s).products;
+  first.stock=0;
+  expect(screenView(s).products).toEqual(before);
+  expect(adminView(s).products.map(p=>p.stock)).toEqual([0,3]);
+
+  execute(s,{type:'spin',requestId:crypto.randomUUID(),participantId:s.selected},1000);
+  const running=screenView(s,2000);
+  expect(running.draw.productId).toBe(last.id);
+  expect(running.draw.products).toEqual(before);
+  expect(running.history[0].products).toEqual(before);
+  expect(screenView(s,7800).recentResult.products).toEqual(before);
+  expect(adminView(s,2000).draw.products.map(p=>p.stock)).toEqual([0,3]);
+  expect(last.stock).toBe(2);
+
+  s.showSoldOut=false;
+  expect(screenView(s,7800).products.map(p=>p.id)).toEqual([last.id]);
+  last.stock=0;
+  s.showSoldOut=true;
+  const empty=screenView(s,7800);
+  expect(empty.products).toEqual([]);
+  expect(empty.canSpin).toBe(false);
+});

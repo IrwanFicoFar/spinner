@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { finishElapsedDraw } from './engine';
-import { celebrationResult, eligible, roundOf, type WorkspaceView, type State } from './model';
+import { celebrationResult, eligible, roundOf, wheelProducts, type Draw, type Product, type WorkspaceView, type State } from './model';
 import type { Command } from './commands';
 
 export const SCREEN_COOKIE='spinora_screen';
@@ -27,16 +27,27 @@ export function adminView(state: State, now = Date.now()): WorkspaceView {
   const recentResult = !view.draw && lastDraw && roundOf(lastDraw) === roundOf(view) ? celebrationResult(lastDraw, now) : null;
   return {...view, recentResult};
 }
-// Rules, pairing credentials, and hidden names never leave the server for a screen.
+// The screen uses one entry per visible slice. A uniform display quantity keeps
+// older screen clients compatible without sending inventory counts to the browser.
+function screenProducts(products: Product[]) {
+  return products.map(product => ({...product, stock:1}));
+}
+
 export function screenView(state: State, now = Date.now()): WorkspaceView {
   const view = adminView(state, now);
   const publicParticipants = view.mode === 'participant' && view.control === 'public';
-  const redactDraw=(draw:State['draw'])=>draw?{...draw,participantName:publicParticipants?draw.participantName:'',participantId:publicParticipants?draw.participantId:''}:null;
+  const redactDraw = (draw: Draw): Draw => ({
+    ...draw,
+    products:screenProducts(draw.products),
+    participantName:publicParticipants?draw.participantName:'',
+    participantId:publicParticipants?draw.participantId:'',
+  });
   return {...view,
+    products:screenProducts(wheelProducts(view.products,view.showSoldOut)),
     canSpin:view.onboarded&&view.live&&!view.draw&&eligible(view,view.participants.find(p=>p.id===view.selected)).length>0,
     participants:publicParticipants?view.participants.filter(p=>eligible(view,p).length).map(p=>({...p,mode:'exclude',productIds:[]})):[],
-    history:publicParticipants?view.history:[],
-    draw:redactDraw(view.draw),
-    recentResult:redactDraw(view.recentResult),
+    history:publicParticipants?view.history.map(redactDraw):[],
+    draw:view.draw?redactDraw(view.draw):null,
+    recentResult:view.recentResult?redactDraw(view.recentResult):null,
   };
 }

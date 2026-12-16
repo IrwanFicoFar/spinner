@@ -259,3 +259,15 @@
   }
   @keyframes wheel-ready-ring { from { transform:scale(1); opacity:.95; } to { transform:scale(1.38); opacity:0; } }
 }
+
+.participant-prize-rules { margin-top:4px; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.participant-prize-rules summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; list-style:none; cursor:pointer; color:#514b61; }
+.participant-prize-rules summary::-webkit-details-marker { display:none; }
+.participant-prize-rules summary:focus-visible,.participant-rule-groups:focus-visible { outline:2px solid #7643ad; outline-offset:2px; }
+.rule-details-link { display:inline-flex; align-items:center; gap:3px; color:#6330a6; font-weight:650; }
+.participant-prize-rules[open] .rule-details-link svg { transform:rotate(180deg); }
+.participant-rule-groups { display:grid; gap:12px; max-height:32dvh; overflow:auto; margin-top:8px; padding:10px 12px; background:#f8f5fc; border-radius:8px; }
+.participant-rule-groups ul { list-style:none; padding:0; margin:4px 0 0; }
+.participant-rule-groups li { display:flex; align-items:baseline; gap:5px; padding:2px 0; }
+.participant-rule-groups em { font-style:normal; color:#65566c; }
+.collection-row:has(.participant-prize-rules[open]) { align-items:flex-start; }
