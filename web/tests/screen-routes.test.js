@@ -96,3 +96,14 @@ test('only the admin can start a participant round and the paired screen sees th
   const shared=await (await screen.GET(request('screen/workspace',null,'GET'))).json();
   expect(shared.round).toBe(2);
 });
+
+test('admins can customize result text for the paired screen',async()=>{
+  credential='workspace-1.valid-token';
+  row.state.screenAccess={tokenHash:hashSecret('valid-token'),expiresAt:Date.now()+60000};
+  const settings={type:'settings',resultMessage:{title:'  Hasil arisan  ',description:'Giliran berikutnya\nSelamat!'}};
+  expect((await screen.POST(request('screen/workspace',settings))).status).toBe(403);
+  expect((await admin.POST(request('workspace',settings))).status).toBe(200);
+  const view=await (await screen.GET(request('screen/workspace',null,'GET'))).json();
+  expect(view.resultMessage).toEqual({title:'Hasil arisan',description:'Giliran berikutnya\nSelamat!'});
+  expect((await admin.POST(request('workspace',{...settings,resultMessage:{...settings.resultMessage,title:' '}}))).status).toBe(400);
+});

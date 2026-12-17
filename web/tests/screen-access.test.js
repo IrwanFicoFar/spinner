@@ -60,7 +60,7 @@ test('OFF and manual confirmation keep screen disabled',()=>{
   execute(s,{type:'confirm',id:s.draw.id},10000);expect(screenView(s).canSpin).toBe(false);expect(s.selected).toBe('');
 });
 
-test('the celebration is temporary and respects participant visibility on each screen',()=>{
+test('the completed result remains available and respects participant visibility on each screen',()=>{
   const s=setup();
   s.advance='auto';
   execute(s,{type:'spin',requestId:crypto.randomUUID(),participantId:s.selected},1000);
@@ -74,7 +74,7 @@ test('the celebration is temporary and respects participant visibility on each s
   expect(adminView(s,7800).recentResult.participantName).toBe(s.draw.participantName);
   s.control='public';
   expect(screenView(s,15799).recentResult.participantName).toBe(s.draw.participantName);
-  expect(screenView(s,15800).recentResult).toBeNull();
+  expect(screenView(s,24*60*60*1000).recentResult.id).toBe(s.draw.id);
 });
 
 test('displayed slices keep the same public data as inventory runs out',()=>{

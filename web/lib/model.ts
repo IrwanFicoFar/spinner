@@ -2,13 +2,17 @@ export type Product = { id:string; name:string; icon:string; stock:number };
 export type Person = { id:string; name:string; mode:'include'|'exclude'; productIds:string[] };
 export type Draw = { id:string; round?:number; participantId:string; participantName:string; productId:string; productName:string; icon:string; startedAt:number; duration:number; target:number; products:Product[] };
 export type ScreenAccess = { codeHash?:string; codeExpiresAt?:number; tokenHash?:string; expiresAt?:number };
-export type State = { name:string; round?:number; mode:'general'|'participant'; control:'public'|'admin'; advance:'manual'|'auto'; live:boolean; showSoldOut?:boolean; onboarded:boolean; selected:string; products:Product[]; participants:Person[]; history:Draw[]; draw:Draw|null; screenAccess?:ScreenAccess; canSpin?:boolean };
+export type State = { name:string; round?:number; mode:'general'|'participant'; control:'public'|'admin'; advance:'manual'|'auto'; live:boolean; showSoldOut?:boolean; resultMessage?:ResultMessage; onboarded:boolean; selected:string; products:Product[]; participants:Person[]; history:Draw[]; draw:Draw|null; screenAccess?:ScreenAccess; canSpin?:boolean };
 export type WorkspaceView = State & { recentResult: Draw | null };
 
-export function celebrationResult(draw: Draw | null | undefined, now: number) {
-  if (!draw) return null;
-  const elapsed = now - (draw.startedAt + draw.duration);
-  return elapsed >= 0 && elapsed < 8000 ? draw : null;
+export type ResultMessage = { title: string; description: string };
+export const defaultResultMessage: ResultMessage = {
+  title: 'Saatnya merayakan!',
+  description: 'Hadiah sudah tersimpan di riwayat undian.',
+};
+
+export function completedDraw(draw: Draw | null | undefined, now: number) {
+  return draw && now >= draw.startedAt + draw.duration ? draw : null;
 }
 
 export function wheelProducts(products: Product[], showSoldOut = false): Product[] {

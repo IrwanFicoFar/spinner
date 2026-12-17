@@ -12,7 +12,7 @@ import { Collection, ParticipantPrizeRules } from './collection';
 import { ScreenPairing, ScreenConnection } from './screen-pairing';
 import { Maximize, Minimize } from 'lucide-react';
 import { Confetti, usePartySound } from './celebration';
-import { celebrationResult, eligible, roundOf, wonThisRound, type WorkspaceView, type State, type Person, type Product } from '@/lib/model';
+import { completedDraw, defaultResultMessage, eligible, roundOf, wonThisRound, type ResultMessage, type WorkspaceView, type State, type Person, type Product } from '@/lib/model';
 import type { Command } from '@/lib/commands';
 
 type Confirmation={title:string;description:string;button:string;command:Command;danger?:boolean};
@@ -27,7 +27,13 @@ export function Workspace({admin=false}:{admin?:boolean}) {
   const [tab,setTab]=useState<Tab>('overview'),[sheet,setSheet]=useState<'participants'|'history'|null>(null),[query,setQuery]=useState(''),[page,setPage]=useState(1);
   const [product,setProduct]=useState<Product|null>(null),[person,setPerson]=useState<Person|null>(null),[confirmation,setConfirmation]=useState<Confirmation|null>(null);
   const [toast,setToast]=useState(''),[randomName,setRandomName]=useState(''),[onboardMode,setOnboardMode]=useState<State['mode']>('participant');
-  const [dismissedResult,setDismissedResult]=useState('');
+  const [workspaceNameDraft,setWorkspaceNameDraft]=useState<string|null>(null);
+  const dismissalKey=admin?'spinora.admin.dismissedResult':'spinora.screen.dismissedResult';
+  const [dismissedResult,setDismissedResult]=useState(()=>{
+    if(typeof window==='undefined')return '';
+    try{return sessionStorage.getItem(dismissalKey)??'';}catch{return '';}
+  });
+  const [resultMessageDraft,setResultMessageDraft]=useState<Partial<ResultMessage>>({});
   const latestDraw=state?.draw??state?.recentResult;
   const sound=usePartySound(latestDraw);
   const [needsPairing,setNeedsPairing]=useState(false),[fullscreen,setFullscreen]=useState(false);
@@ -66,11 +72,23 @@ export function Workspace({admin=false}:{admin?:boolean}) {
   const reveal=admin||state.control==='public';
   const selected=state.participants.find(p=>p.id===state.selected),available=state.participants.filter(p=>eligible(state,p).length);
   const filtered=available.filter(p=>p.name.toLowerCase().includes(query.toLowerCase())),pages=Math.max(1,Math.ceil(filtered.length/8)),current=Math.min(page,pages);
-  const result=latestDraw?.id===dismissedResult?null:celebrationResult(latestDraw,now);
-  const dismissResult=()=>{if(result)setDismissedResult(result.id);};
+  const result=latestDraw?.id===dismissedResult?null:completedDraw(latestDraw,now);
+  const dismissResult=()=>{
+    if(!result)return;
+    setDismissedResult(result.id);
+    try{sessionStorage.setItem(dismissalKey,result.id);}catch{/* Storage can be disabled. */}
+  };
+  const resultMessage=state.resultMessage??defaultResultMessage;
+  const resultTitle=resultMessageDraft.title??resultMessage.title;
+  const resultDescription=resultMessageDraft.description??resultMessage.description;
+  const canSaveResultMessage=!locked&&!!resultTitle.trim()&&!!resultDescription.trim()&&(
+    resultTitle.trim()!==resultMessage.title||resultDescription.trim()!==resultMessage.description
+  );
   const activeTab=state.mode==='general'&&tab==='participants'?'overview':tab;
   const round=roundOf(state);
   const totalStock=state.products.reduce((sum,p)=>sum+p.stock,0);
+  const workspaceName=workspaceNameDraft??state.name;
+  const canRenameWorkspace=!locked&&workspaceName.trim()!==''&&workspaceName.trim()!==state.name;
   const settings=(values:Omit<Extract<Command,{type:'settings'}>,'type'>)=>void send({type:'settings',...values},'Pengaturan tersimpan');
   const newProduct=()=>setProduct({id:'',name:'',icon:'🎁',stock:1});
   const newPerson=()=>setPerson({id:'',name:'',mode:'exclude',productIds:[]});
@@ -114,7 +132,37 @@ export function Workspace({admin=false}:{admin?:boolean}) {
           </div><div className="stage-footer">{(admin||(!state.canSpin&&totalStock>0))&&<span role="status"><ShieldCheck size={15}/>{admin?'Preview mengikuti putaran di halaman spinner':!state.live?'Menunggu admin membuka panggung':state.draw?'Nikmati kejutannya…':state.mode==='participant'&&!state.selected?'Menunggu peserta dipilih':'Tidak ada hadiah yang sesuai untuk peserta ini'}</span>}{admin&&state.live&&<Button variant="ghost" disabled={busy} onClick={()=>settings({live:false})}>Jadikan OFF</Button>}</div>
           {!admin&&reveal&&state.mode==='participant'&&<div className="public-controls"><Button variant="secondary" onClick={openParticipants} disabled={locked}><Users size={17}/>{selected?.name||'Pilih peserta'}</Button><Button variant="ghost" onClick={()=>setSheet('history')}><History size={17}/>Riwayat</Button></div>}
         </section>
-        {admin&&<aside className="control-aside">{state.mode==='participant'&&participantCard}<section className="studio-card settings-card"><div className="card-heading"><div><h2><Settings2 size={19}/>Atur alur acara</h2><p>Sesuai kebutuhan, tanpa ribet.</p></div></div><Dropdown label="Jenis undian" value={state.mode} disabled={locked} options={[{value:'general',label:'🎁  Hadiah saja'},{value:'participant',label:'🎉  Hadiah + peserta'}]} onChange={mode=>setConfirmation({title:'Ubah jenis undian?',description:'Alur pemilihan peserta akan berubah dan peserta aktif dikosongkan. Hadiah, peserta, dan riwayat tetap tersimpan.',button:'Ubah jenis undian',command:{type:'settings',mode:mode as State['mode']}})}/>
+        {admin&&<aside className="control-aside">{state.mode==='participant'&&participantCard}<section className="studio-card settings-card"><div className="card-heading"><div><h2><Settings2 size={19}/>Atur alur acara</h2><p>Sesuai kebutuhan, tanpa ribet.</p></div></div>
+          <form className="workspace-name-form" onSubmit={async event=>{
+            event.preventDefault();
+            if(!canRenameWorkspace)return;
+            const saved=await send({type:'settings',name:workspaceName.trim()},'Nama workspace disimpan');
+            if(saved)setWorkspaceNameDraft(null);
+          }}>
+            <label className="ui-field">Nama workspace
+              <input name="workspaceName" value={workspaceName} onChange={event=>setWorkspaceNameDraft(event.target.value)} disabled={locked} required maxLength={100}/>
+            </label>
+            <Button type="submit" variant="secondary" disabled={!canRenameWorkspace}>Simpan nama</Button>
+          </form>
+          <form className="result-message-form" onSubmit={async event=>{
+            event.preventDefault();
+            if(!canSaveResultMessage)return;
+            const saved=await send({type:'settings',resultMessage:{
+              title:resultTitle.trim(),
+              description:resultDescription.trim(),
+            }},'Teks popup hasil disimpan');
+            if(saved)setResultMessageDraft({});
+          }}>
+            <h3>Popup hasil undian</h3>
+            <label className="ui-field">Judul popup
+              <input value={resultTitle} onChange={event=>setResultMessageDraft({...resultMessageDraft,title:event.target.value})} disabled={locked} required maxLength={100}/>
+            </label>
+            <label className="ui-field">Deskripsi popup
+              <textarea value={resultDescription} onChange={event=>setResultMessageDraft({...resultMessageDraft,description:event.target.value})} disabled={locked} required maxLength={400} rows={3}/>
+            </label>
+            <Button type="submit" variant="secondary" disabled={!canSaveResultMessage}>Simpan teks popup</Button>
+          </form>
+          <Dropdown label="Jenis undian" value={state.mode} disabled={locked} options={[{value:'general',label:'🎁  Hadiah saja'},{value:'participant',label:'🎉  Hadiah + peserta'}]} onChange={mode=>setConfirmation({title:'Ubah jenis undian?',description:'Alur pemilihan peserta akan berubah dan peserta aktif dikosongkan. Hadiah, peserta, dan riwayat tetap tersimpan.',button:'Ubah jenis undian',command:{type:'settings',mode:mode as State['mode']}})}/>
           <Dropdown label="Hadiah yang stoknya habis" value={state.showSoldOut?'show':'hide'} disabled={locked} options={[{value:'hide',label:'Sembunyikan dari roda'},{value:'show',label:'Tetap tampilkan di roda'}]} onChange={value=>settings({showSoldOut:value==='show'})}/>
           <p className="field-hint">Hanya hadiah yang masih tersedia yang bisa dimenangkan. Putaran berhenti jika semua stok habis.</p>
           {state.mode==='participant'&&<><Dropdown label="Pilih peserta dari" value={state.control} disabled={locked} options={[{value:'admin',label:'Dashboard admin saja'},{value:'public',label:'Admin & halaman spinner'}]} onChange={control=>settings({control:control as State['control']})}/><p className="field-hint">{state.control==='admin'?'Nama peserta dan riwayat disembunyikan di panggung.':'Nama peserta dan riwayat juga terlihat di panggung.'}</p><Dropdown label="Setelah roda berhenti" value={state.advance} disabled={locked} options={[{value:'manual',label:'Pilih peserta secara manual'},{value:'auto',label:'Pilih peserta berikutnya otomatis'}]} onChange={advance=>settings({advance:advance as State['advance']})}/><p className="field-hint">Roda tetap perlu diklik untuk memulai setiap putaran.</p></>}</section><div className="help-note"><CircleHelp size={19}/><p><b>Alur singkatnya</b>Siapkan hadiah → pilih peserta → buka LIVE → putar dari panggung.</p></div></aside>}
@@ -138,8 +186,8 @@ export function Workspace({admin=false}:{admin?:boolean}) {
       <Pagination page={current} total={pages} onChange={setPage}/>
     </Modal>
     <Modal open={sheet==='history'&&reveal&&!result} sheet onClose={()=>setSheet(null)} title="Momen kemenangan" description="Hadiah dan peserta yang telah memenangkan undian.">{historyContent}</Modal>
-    <Modal open={!!result} hideClose onClose={dismissResult} title="Saatnya merayakan!" description="Hadiah sudah tersimpan di riwayat undian.">
-      {result&&<div className="winner-celebration"><div className="celebration-stars" aria-hidden="true">✦ <span>✳</span> ✦</div><span className="winner-gift">{result.icon}</span><p>{reveal&&result.participantId?`Selamat, ${result.participantName}!`:'Hadiah yang terpilih'}</p><h2>{result.productName}</h2><Button onClick={dismissResult}><Sparkles size={18}/>{admin?'Tutup':'Klaim hadiah'}</Button></div>}
+    <Modal open={!!result} onClose={dismissResult} title={resultMessage.title} description={resultMessage.description}>
+      {result&&<div className="winner-celebration"><div className="celebration-stars" aria-hidden="true">✦ <span>✳</span> ✦</div><span className="winner-gift">{result.icon}</span>{reveal&&result.participantId&&<p>Selamat, {result.participantName}!</p>}<h2>{result.productName}</h2><Button onClick={dismissResult}><Sparkles size={18}/>Tutup</Button></div>}
     </Modal>
     {toast&&<div className="studio-toast" role="status"><span><Check size={16}/></span>{toast}<Button variant="ghost" aria-label="Tutup notifikasi" onClick={()=>setToast('')}><X size={15}/></Button></div>}
   </div>;

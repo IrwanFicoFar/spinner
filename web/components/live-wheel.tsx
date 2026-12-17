@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { wheelProducts, type State } from '@/lib/model';
 import { wheelPalette, wheelProgress, wheelTextColor } from '@/lib/wheel-motion';
-import { Gift, Hand, RotateCw } from 'lucide-react';
+import { Gift, Pointer, RotateCw } from 'lucide-react';
 
 export function LiveWheel({state,admin,busy,onSpin}:{state:State;admin:boolean;busy:boolean;onSpin:()=>void}){
  const canvas=useRef<HTMLCanvasElement>(null),pointer=useRef<HTMLSpanElement>(null),[ended,setEnded]=useState('');
@@ -57,13 +57,17 @@ export function LiveWheel({state,admin,busy,onSpin}:{state:State;admin:boolean;b
      <span><Gift size={38}/></span>
      <h3>{admin?(soldOut?'Semua hadiah habis':'Belum ada hadiah'):'Undian belum tersedia'}</h3>
      <p>{admin?(soldOut?'Isi kembali stok hadiah untuk membuka putaran berikutnya.':'Tambahkan hadiah di dashboard untuk mengisi roda undian.'):'Menunggu putaran berikutnya.'}</p>
-   </div> : <button type="button" className={`wheel-shell-next ${ready?'ready':''} ${spinning?'wheel-in-motion':''}`} disabled={!ready} onClick={onSpin} aria-label={ready?'Putar sekarang':hubLabel}>
+   </div> : <button type="button" className={`wheel-shell-next ${ready?'ready':''} ${spinning?'wheel-in-motion':''}`} disabled={!ready} onClick={onSpin}>
      <span ref={pointer} className="wheel-pointer"><span/></span>
      <canvas ref={canvas} width={1000} height={1000} style={{width:'100%',height:'100%',borderRadius:'50%',willChange:spinning?'transform':'auto'}}/>
      <span className="wheel-center-next">
        {ready?<RotateCw aria-hidden="true" className="wheel-ready-icon"/>:<strong>{hubLabel}</strong>}
      </span>
-     {ready&&<span className="wheel-start-cue"><Hand aria-hidden="true"/>Putar sekarang</span>}
+     {ready&&<span className="wheel-start-cue">
+       <Pointer className="wheel-tap-icon" aria-hidden="true"/>
+       <span className="wheel-click-text">Klik roda untuk memutar</span>
+       <span className="wheel-touch-text">Ketuk roda untuk memutar</span>
+     </span>}
    </button>}
  </div>;
 }

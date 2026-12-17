@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { finishElapsedDraw } from './engine';
-import { celebrationResult, eligible, roundOf, wheelProducts, type Draw, type Product, type WorkspaceView, type State } from './model';
+import { completedDraw, eligible, roundOf, wheelProducts, type Draw, type Product, type WorkspaceView, type State } from './model';
 import type { Command } from './commands';
 
 export const SCREEN_COOKIE='spinora_screen';
@@ -24,7 +24,7 @@ export function adminView(state: State, now = Date.now()): WorkspaceView {
   void screenAccess;
   finishElapsedDraw(view, now);
   const lastDraw = view.history.at(-1);
-  const recentResult = !view.draw && lastDraw && roundOf(lastDraw) === roundOf(view) ? celebrationResult(lastDraw, now) : null;
+  const recentResult = !view.draw && lastDraw && roundOf(lastDraw) === roundOf(view) ? completedDraw(lastDraw, now) : null;
   return {...view, recentResult};
 }
 // The screen uses one entry per visible slice. A uniform display quantity keeps
